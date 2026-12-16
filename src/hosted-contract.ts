@@ -4,6 +4,8 @@ export const HOSTED_REQUEST_LIMIT = 8192;
 export const HOSTED_RESPONSE_LIMIT = 4096;
 export const HOSTED_COMPLETION_LIMIT = 768;
 export const HOSTED_DEADLINE_MS = 15_000;
+// Leave transport and response handling time inside the client deadline.
+export const HOSTED_WORKER_DEADLINE_MS = HOSTED_DEADLINE_MS - 5_000;
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 const fail = (): never => { throw new DraftContractError('hosted-input', 'Use bounded staged metadata and optional intent only.'); };
 
