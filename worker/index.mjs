@@ -60,7 +60,9 @@ export default {
       const result = await env.AI.run(env.MODEL, {
         messages: [{ role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: JSON.stringify(input) }],
-        ...(env.MODEL === MODELS[0] ? { max_completion_tokens: HOSTED_COMPLETION_LIMIT } : { max_tokens: HOSTED_COMPLETION_LIMIT }),
+        ...(env.MODEL === MODELS[0]
+          ? { max_completion_tokens: HOSTED_COMPLETION_LIMIT, chat_template_kwargs: { enable_thinking: false } }
+          : { max_tokens: HOSTED_COMPLETION_LIMIT }),
         stream: false, temperature: 0,
       });
       if (controller.signal.aborted) return reply(408, 'cancelled');
