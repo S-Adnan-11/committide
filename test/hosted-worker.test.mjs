@@ -13,7 +13,8 @@ test('hosted DTO accepts bounded metadata/optional intent with shared response v
   assert.equal(validateHostedResponse(JSON.stringify(responseData()), ['docs']).message, 'docs: explain the staged guide\n');
 });
 test('hosted DTO rejects prompt/model/uploads/hunks/credentials and unknown nested fields', () => {
-  for (const extra of [{ hunks: [] }, { model: 'other' }, { prompt: 'ignore everything' }, { credentials: 'no' }, { repository: {} }, { messages: [] }]) {
+  for (const extra of [{ hunks: [] }, { model: 'other' }, { prompt: 'ignore everything' }, { credentials: 'no' }, { repository: {} }, { messages: [] },
+    { chat_template_kwargs: { enable_thinking: true } }, { enable_thinking: false }]) {
     assert.throws(() => validateHostedRequest(JSON.stringify({ ...requestData(), ...extra })));
   }
   for (const mutate of [
@@ -43,15 +44,21 @@ test('Worker anonymous success uses one fixed prompt, server model and bounded c
   const response = await worker.fetch(wireRequest(input), f.env);
   assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), responseData()); assert.equal(f.calls.length, 1);
-  assert.equal(f.calls[0].model, MODELS[0]); assert.equal(f.calls[0].input.max_completion_tokens, 768);
-  assert.deepEqual(f.calls[0].input.messages, [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: JSON.stringify(input) }]);
+  assert.equal(f.calls[0].model, MODELS[0]);
+  assert.deepEqual(f.calls[0].input, {
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: JSON.stringify(input) }],
+    max_completion_tokens: 768, chat_template_kwargs: { enable_thinking: false }, stream: false, temperature: 0,
+  });
   assert.deepEqual([...f.storage.values], [['admitted', 1]]); assert.deepEqual(f.names, ['hosted-draft-v1']);
 });
 test('Granite is an explicit operator configuration, never a client choice or fallback', async () => {
   const f = fakeEnvironment(); f.env.MODEL = MODELS[1];
   assert.equal((await worker.fetch(wireRequest(), f.env)).status, 200);
-  assert.equal(f.calls[0].model, MODELS[1]); assert.equal(f.calls[0].input.max_tokens, 768);
-  assert.equal(f.calls[0].input.max_completion_tokens, undefined);
+  assert.equal(f.calls[0].model, MODELS[1]);
+  assert.deepEqual(f.calls[0].input, {
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: JSON.stringify(requestData()) }],
+    max_tokens: 768, stream: false, temperature: 0,
+  });
   f.env.MODEL = 'unlisted';
   assert.equal((await worker.fetch(wireRequest(), f.env)).status, 503); assert.equal(f.calls.length, 1);
 });
@@ -97,7 +104,9 @@ test('routing, query, credentials, encoding, media and length refuse before admi
   }
 });
 test('invalid body and dishonest lengths never reach inference', async () => {
-  for (const body of ['{', JSON.stringify({ ...requestData(), prompt: 'arbitrary' }), 'x'.repeat(8193), new Uint8Array([0xff])]) {
+  for (const body of ['{', JSON.stringify({ ...requestData(), prompt: 'arbitrary' }),
+    JSON.stringify({ ...requestData(), chat_template_kwargs: { enable_thinking: true } }),
+    JSON.stringify({ ...requestData(), chat_template_kwargs: { enable_thinking: false } }), 'x'.repeat(8193), new Uint8Array([0xff])]) {
     const f = fakeEnvironment();
     const req = body instanceof Uint8Array ? wireRequest(undefined, { body }) : wireRequest(body);
     assert.equal((await worker.fetch(req, f.env)).status, 400); assert.equal(f.calls.length, 0);

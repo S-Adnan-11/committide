@@ -12,4 +12,6 @@ The application logs no payloads, prompts, IPs or model replies and disables Wor
 
 The schema and fixed prompt are versioned with this endpoint. A model/data-handling/destination change needs renewed disclosure. Local workerd/SQLite checks are available in [local-tests](local-tests/README.md). Account Free limits, deployed runtime/edge behavior, model reply shape/quality and abuse handling remain rollout work.
 
+GLM drafts use the server-controlled `chat_template_kwargs: { enable_thinking: false }`; Granite has no template override. Clients cannot supply model or template options.
+
 References: [atomic storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#transaction), [approximate edge limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), [GLM](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/), [Granite](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/).
